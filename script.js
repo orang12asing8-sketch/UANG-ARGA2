@@ -1,243 +1,171 @@
-:root {
-  --bg: #f1f5f9;
-  --surface: #ffffff;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --income: #10b981;
-  --expense: #ef4444;
-  --text: #1e293b;
-  --muted: #64748b;
-  --border: #e2e8f0;
+// Kunci penyimpanan di LocalStorage browser
+const STORAGE_KEY = 'sakuku_transactions_v1';
+
+// Inisialisasi State
+let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+// Elemen DOM
+const form = document.getElementById('transaction-form');
+const typeInput = document.getElementById('type');
+const dateInput = document.getElementById('date');
+const amountInput = document.getElementById('amount');
+const categoryInput = document.getElementById('category');
+const noteInput = document.getElementById('note');
+const monthFilter = document.getElementById('month-filter');
+const listEl = document.getElementById('transaction-list');
+const netBalanceEl = document.getElementById('net-balance');
+const totalIncomeEl = document.getElementById('total-income');
+const totalExpenseEl = document.getElementById('total-expense');
+const statusBadge = document.getElementById('connection-status');
+
+// Set tanggal hari ini & bulan aktif sebagai default
+const today = new Date().toISOString().split('T')[0];
+dateInput.value = today;
+monthFilter.value = today.slice(0, 7); // Format YYYY-MM
+
+// Format Rupiah
+function formatRupiah(angka) {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0
+  }).format(angka);
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+// Simpan ke LocalStorage
+function saveToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
 }
 
-body {
-  background-color: var(--bg);
-  color: var(--text);
-  display: flex;
-  justify-content: center;
-  padding: 16px;
+// Render UI berdasarkan bulan yang dipilih
+function renderApp() {
+  const selectedMonth = monthFilter.value;
+  
+  // Filter transaksi berdasarkan YYYY-MM
+  const filtered = transactions
+    .filter(tx => tx.date.startsWith(selectedMonth))
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  let income = 0;
+  let expense = 0;
+  listEl.innerHTML = '';
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<p style="text-align:center; color:#64748b; font-size:0.85rem;">Belum ada transaksi di bulan ini.</p>';
+  }
+
+  filtered.forEach(tx => {
+    if (tx.type === 'income') income += tx.amount;
+    else expense += tx.amount;
+
+    const li = document.createElement('li');
+    li.className = 'tx-item';
+    li.innerHTML = `
+      <div class="tx-info">
+        <strong>${tx.note}</strong>
+        <small>${tx.date} • ${tx.category}</small>
+      </div>
+      <div class="tx-right">
+        <span class="tx-amount ${tx.type}">
+          ${tx.type === 'income' ? '+' : '-'} ${formatRupiah(tx.amount)}
+        </span>
+        <button class="btn-delete" onclick="deleteTransaction(${tx.id})" title="Hapus">✕</button>
+      </div>
+    `;
+    listEl.appendChild(li);
+  });
+
+  totalIncomeEl.textContent = formatRupiah(income);
+  totalExpenseEl.textContent = formatRupiah(expense);
+  netBalanceEl.textContent = formatRupiah(income - expense);
 }
 
-.app-container {
-  width: 100%;
-  max-width: 480px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+// Tambah Transaksi Baru
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+
+  const newTx = {
+    id: Date.now(),
+    type: typeInput.value,
+    date: dateInput.value,
+    amount: parseInt(amountInput.value, 10),
+    category: categoryInput.value,
+    note: noteInput.value.trim()
+  };
+
+  transactions.push(newTx);
+  saveToStorage();
+  renderApp();
+
+  // Reset input nominal & catatan saja agar input berikutnya cepat
+  amountInput.value = '';
+  noteInput.value = '';
+});
+
+// Hapus Transaksi
+window.deleteTransaction = function(id) {
+  transactions = transactions.filter(tx => tx.id !== id);
+  saveToStorage();
+  renderApp();
+};
+
+// Ubah Filter Bulan
+monthFilter.addEventListener('change', renderApp);
+
+// Fitur Backup (Export JSON)
+document.getElementById('export-btn').addEventListener('click', () => {
+  const dataStr = JSON.stringify(transactions, null, 2);
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `backup-sakuku-${today}.json`;
+  a.click();
+});
+
+// Fitur Restore (Import JSON)
+document.getElementById('import-file').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    try {
+      const imported = JSON.parse(event.target.result);
+      if (Array.isArray(imported)) {
+        transactions = imported;
+        saveToStorage();
+        renderApp();
+        alert('Data berhasil dipulihkan!');
+      }
+    } catch (err) {
+      alert('Format file tidak valid.');
+    }
+  };
+  reader.readAsText(file);
+});
+
+// Deteksi Status Online / Offline Real-time
+function updateOnlineStatus() {
+  if (navigator.onLine) {
+    statusBadge.textContent = 'Online';
+    statusBadge.className = 'badge online';
+  } else {
+    statusBadge.textContent = 'Mode Offline';
+    statusBadge.className = 'badge offline';
+  }
 }
 
-.app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+
+// Daftarkan Service Worker agar Web bisa dibuka saat Offline
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW gagal:', err));
+  });
 }
 
-.app-header h1 {
-  font-size: 1.5rem;
-  color: var(--primary);
-}
-
-.subtitle {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.badge {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.badge.online {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.badge.offline {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.filter-bar {
-  background: var(--surface);
-  padding: 12px 16px;
-  border-radius: 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border: 1px solid var(--border);
-}
-
-.filter-bar input {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 0.9rem;
-}
-
-.summary-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.card {
-  background: var(--surface);
-  padding: 16px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-}
-
-.card.total {
-  grid-column: span 2;
-  background: var(--primary);
-  color: #ffffff;
-  border: none;
-}
-
-.card span {
-  font-size: 0.8rem;
-  opacity: 0.85;
-}
-
-.card h2 {
-  font-size: 1.75rem;
-  margin-top: 4px;
-}
-
-.card h3 {
-  font-size: 1.15rem;
-  margin-top: 4px;
-}
-
-.card.income h3 { color: var(--income); }
-.card.expense h3 { color: var(--expense); }
-
-.form-section, .history-section {
-  background: var(--surface);
-  padding: 16px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-}
-
-.form-section h3, .history-header h3 {
-  font-size: 1rem;
-  margin-bottom: 12px;
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-input, select {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 0.95rem;
-  background: #fff;
-}
-
-.btn-primary {
-  background: var(--primary);
-  color: white;
-  border: none;
-  padding: 12px;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-primary:hover {
-  background: var(--primary-hover);
-}
-
-.history-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.backup-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.btn-small {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  cursor: pointer;
-  color: var(--text);
-}
-
-.transaction-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.tx-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
-}
-
-.tx-item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.tx-info strong {
-  display: block;
-  font-size: 0.95rem;
-}
-
-.tx-info small {
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
-.tx-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.tx-amount.income { color: var(--income); font-weight: 600; }
-.tx-amount.expense { color: var(--expense); font-weight: 600; }
-
-.btn-delete {
-  background: none;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 1rem;
-}
-
-.btn-delete:hover {
-  color: var(--expense);
-}
+// Jalankan pertama kali
+updateOnlineStatus();
+renderApp();
