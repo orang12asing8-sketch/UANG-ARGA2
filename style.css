@@ -73,14 +73,26 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   border: 1px solid var(--border);
 }
 
-.filter-bar input {
+.filter-mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.filter-mode select,
+.filter-value input,
+.filter-value select {
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 0.9rem;
+  background: #fff;
 }
 
 .summary-grid {
@@ -145,7 +157,7 @@ form {
   gap: 10px;
 }
 
-input, select {
+form input, form select {
   width: 100%;
   padding: 10px;
   border: 1px solid var(--border);
