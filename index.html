@@ -14,21 +14,31 @@
     <header class="app-header">
       <div>
         <h1>SakuKu</h1>
-        <p class="subtitle">Kelola uang harian & bulanan</p>
+        <p class="subtitle">Kelola uang harian, bulanan & tahunan</p>
       </div>
       <span id="connection-status" class="badge online">Online</span>
     </header>
 
-    <!-- Filter Bulan -->
+    <!-- Filter Periode (Bulanan & Tahunan) -->
     <section class="filter-bar">
-      <label for="month-filter">Periode Bulan:</label>
-      <input type="month" id="month-filter" />
+      <div class="filter-mode">
+        <label for="period-mode">Rekap:</label>
+        <select id="period-mode">
+          <option value="month">Bulanan</option>
+          <option value="year">Tahunan</option>
+        </select>
+      </div>
+
+      <div class="filter-value">
+        <input type="month" id="month-filter" />
+        <select id="year-filter" style="display: none;"></select>
+      </div>
     </section>
 
     <!-- Ringkasan Saldo -->
     <section class="summary-grid">
       <div class="card total">
-        <span>Sisa Saldo (Bulan Ini)</span>
+        <span id="balance-label">Sisa Saldo (Bulan Ini)</span>
         <h2 id="net-balance">Rp 0</h2>
       </div>
       <div class="card income">
@@ -73,7 +83,7 @@
     <!-- Daftar Riwayat Transaksi -->
     <section class="history-section">
       <div class="history-header">
-        <h3>Riwayat Transaksi</h3>
+        <h3 id="history-title">Riwayat Transaksi</h3>
         <div class="backup-actions">
           <button id="export-btn" class="btn-small" title="Unduh cadangan data">Backup</button>
           <label for="import-file" class="btn-small" title="Pulihkan data">Restore</label>
