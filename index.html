@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catatan Keuangan Harian Siswa</title>
+    <style>
+        /* =========================================
+           1. RESET & VARIABEL WARNA (DESIGN SYSTEM)
+           ========================================= */
+        :root {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --income: #10b981;
+            --income-bg: #ecfdf5;
+            --expense: #ef4444;
+            --expense-bg: #fef2f2;
+            --border: #e2e8f0;
+            --radius: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        /* =========================================
+           2. CONTAINER UTAMA (MOBILE-FIRST)
+           ========================================= */
+        .app-container {
+            width: 100%;
+            max-width: 460px;
+            background-color: var(--bg-card);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            padding: 24px;
+            height: fit-content;
+        }
+
+        header {
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* =========================================
+           3. KARTU RINGKASAN SALDO
+           ========================================= */
+        .balance-card {
+            background: linear-gradient(135deg, var(--primary), #6366f1);
+            color: #ffffff;
+            padding: 22px;
+            border-radius: var(--radius);
+            margin-bottom: 24px;
+            box-shadow: 0 8px 16px rgba(79, 70, 229, 0.2);
+        }
+
+        .balance-label {
+            font-size: 0.85rem;
+            opacity: 0.85;
+        }
+
+        .balance-amount {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 6px 0 18px 0;
+            letter-spacing: -0.5px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .summary-item span {
+            display: block;
+            font-size: 0.75rem;
+            opacity: 0.85;
+            margin-bottom: 4px;
+        }
+
+        .summary-item strong {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        /* =========================================
+           4. FORM INPUT TRANSAKSI
+           ========================================= */
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-main);
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            background-color: #f8fafc;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: #ffffff;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 13px;
+            background-color: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-submit:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-submit:active {
+            transform: scale(0.99);
+        }
+
+        /* =========================================
+           5. DAFTAR RIWAYAT TRANSAKSI
+           ========================================= */
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 26px 0 12px 0;
+        }
+
+        .btn-clear {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .btn-clear:hover {
+            color: var(--expense);
+        }
+
+        .transaction-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background-color: #ffffff;
+        }
+
+        .trx-info h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .trx-info span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .trx-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .trx-amount {
+            font-weight: 700;
+            font-size: 0.95rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+
+        .trx-amount.income {
+            color: var(--income);
+            background-color: var(--income-bg);
+        }
+
+        .trx-amount.expense {
+            color: var(--expense);
+            background-color: var(--expense-bg);
+        }
+
+        .btn-delete {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.1rem;
+            cursor: pointer;
+            padding: 4px;
+            line-height: 1;
+        }
+
+        .btn-delete:hover {
+            color: var(--expense);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 28px 16px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            background-color: #f8fafc;
+            border-radius: 12px;
+            border: 1px dashed var(--border);
+        }
+    </style>
+</head>
+<body>
+
+    <main class="app-container">
+        <!-- Header Aplikasi -->
+        <header>
+            <h1>DompetHarian</h1>
+            <p>Catat uang saku dan pengeluaranmu setiap hari</p>
+        </header>
+
+        <!-- Kartu Saldo -->
+        <section class="balance-card">
+            <div class="balance-label">Total Saldo Saat Ini</div>
+            <div class="balance-amount" id="total-balance">Rp 0</div>
+            
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <span>Total Pemasukan</span>
+                    <strong id="total-income">+Rp 0</strong>
+                </div>
+                <div class="summary-item">
+                    <span>Total Pengeluaran</span>
+                    <strong id="total-expense">-Rp 0</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- Form Input Transaksi -->
+        <section>
+            <h2 class="section-title">Tambah Catatan</h2>
+            <form id="transaction-form">
+                <div class="form-group">
+                    <input type="text" id="desc" placeholder="Keterangan (misal: Uang saku, Beli makan)" required autocomplete="off">
+                </div>
+                <div class="form-row">
+                    <input type="number" id="amount" placeholder="Nominal (Rp)" min="1" required>
+                    <select id="type">
+                        <option value="expense">Pengeluaran (-)</option>
+                        <option value="income">Pemasukan (+)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-submit">Simpan Transaksi</button>
+            </form>
+        </section>
+
+        <!-- Daftar Riwayat Transaksi -->
+        <section>
+            <div class="history-header">
+                <h2 class="section-title" style="margin-bottom: 0;">Riwayat Transaksi</h2>
+                <button type="button" class="btn-clear" id="clear-all">Hapus Semua</button>
+            </div>
+            <ul class="transaction-list" id="transaction-list">
+                <!-- Item transaksi akan ditambahkan otomatis oleh JavaScript -->
+            </ul>
+        </section>
+    </main>
+
+    <script>
+        /* =========================================
+           6. LOGIKA APLIKASI (VANILLA JAVASCRIPT)
+           ========================================= */
+        
+        // Seleksi elemen DOM
+        const form = document.getElementById('transaction-form');
+        const descInput = document.getElementById('desc');
+        const amountInput = document.getElementById('amount');
+        const typeInput = document.getElementById('type');
+        const listEl = document.getElementById('transaction-list');
+        const balanceEl = document.getElementById('total-balance');
+        const incomeEl = document.getElementById('total-income');
+        const expenseEl = document.getElementById('total-expense');
+        const clearAllBtn = document.getElementById('clear-all');
+
+        // Kunci penyimpanan lokal browser
+        const STORAGE_KEY = 'dompet_harian_siswa_v1';
+
+        // Ambil data tersimpan atau inisialisasi array kosong
+        let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+        // Format angka menjadi mata uang Rupiah
+        function formatRupiah(number) {
+            return 'Rp ' + Math.abs(number).toLocaleString('id-ID');
+        }
+
+        // Format tanggal hari ini (contoh: 6 Des 2026, 14:30)
+        function getFormattedDate() {
+            const now = new Date();
+            const date = now.toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+            });
+            const time = now.toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            return `${date} • ${time}`;
+        }
+
+        // Simpan data ke localStorage
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+        }
+
+        // Perbarui tampilan UI (Saldo & Daftar Riwayat)
+        function renderApp() {
+            listEl.innerHTML = '';
+            let income = 0;
+            let expense = 0;
+
+            // Tampilkan pesan kosong jika belum ada transaksi
+            if (transactions.length === 0) {
+                listEl.innerHTML = '<li class="empty-state">Belum ada catatan transaksi.<br>Mulai catat pemasukan atau pengeluaranmu di atas.</li>';
+                clearAllBtn.style.display = 'none';
+            } else {
+                clearAllBtn.style.display = 'inline';
+            }
+
+            // Loop setiap transaksi untuk ditampilkan
+            transactions.forEach((trx) => {
+                if (trx.type === 'income') {
+                    income += trx.amount;
+                } else {
+                    expense += trx.amount;
+                }
+
+                const isIncome = trx.type === 'income';
+                const sign = isIncome ? '+' : '-';
+
+                const li = document.createElement('li');
+                li.className = 'transaction-item';
+                li.innerHTML = `
+                    <div class="trx-info">
+                        <h4>${escapeHTML(trx.desc)}</h4>
+                        <span>${trx.date}</span>
+                    </div>
+                    <div class="trx-right">
+                        <span class="trx-amount ${trx.type}">${sign}${formatRupiah(trx.amount)}</span>
+                        <button class="btn-delete" onclick="deleteTransaction(${trx.id})" title="Hapus catatan">&times;</button>
+                    </div>
+                `;
+                listEl.appendChild(li);
+            });
+
+            // Hitung dan tampilkan total saldo
+            const balance = income - expense;
+            balanceEl.textContent = (balance < 0 ? '-' : '') + formatRupiah(balance);
+            incomeEl.textContent = '+' + formatRupiah(income);
+            expenseEl.textContent = '-' + formatRupiah(expense);
+        }
+
+        // Mencegah injeksi karakter HTML berbahaya pada input teks
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Event saat form disubmit
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const desc = descInput.value.trim();
+            const amount = parseInt(amountInput.value, 10);
+            const type = typeInput.value;
+
+            if (!desc || isNaN(amount) || amount <= 0) return;
+
+            const newTransaction = {
+                id: Date.now(), // ID unik berbasis timestamp
+                desc: desc,
+                amount: amount,
+                type: type,
+                date: getFormattedDate()
+            };
+
+            // Tambahkan ke urutan paling atas
+            transactions.unshift(newTransaction);
+            saveData();
+            renderApp();
+
+            // Reset form dan fokus kembali ke kolom keterangan
+            form.reset();
+            descInput.focus();
+        });
+
+        // Hapus satu transaksi berdasarkan ID
+        function deleteTransaction(id) {
+            transactions = transactions.filter(trx => trx.id !== id);
+            saveData();
+            renderApp();
+        }
+
+        // Hapus semua riwayat transaksi
+        clearAllBtn.addEventListener('click', function() {
+            if (confirm('Yakin ingin menghapus semua catatan transaksi?')) {
+                transactions = [];
+                saveData();
+                renderApp();
+            }
+        });
+
+        // Jalankan aplikasi pertama kali saat halaman dimuat
+        renderApp();
+    </script>
+</body>
+</html>
