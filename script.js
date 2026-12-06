@@ -1,7 +1,4 @@
-// Kunci penyimpanan di LocalStorage browser
 const STORAGE_KEY = 'sakuku_transactions_v1';
-
-// Inisialisasi State
 let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 
 // Elemen DOM
@@ -11,17 +8,47 @@ const dateInput = document.getElementById('date');
 const amountInput = document.getElementById('amount');
 const categoryInput = document.getElementById('category');
 const noteInput = document.getElementById('note');
+
+const periodMode = document.getElementById('period-mode');
 const monthFilter = document.getElementById('month-filter');
+const yearFilter = document.getElementById('year-filter');
+const balanceLabel = document.getElementById('balance-label');
+
 const listEl = document.getElementById('transaction-list');
 const netBalanceEl = document.getElementById('net-balance');
 const totalIncomeEl = document.getElementById('total-income');
 const totalExpenseEl = document.getElementById('total-expense');
 const statusBadge = document.getElementById('connection-status');
 
-// Set tanggal hari ini & bulan aktif sebagai default
-const today = new Date().toISOString().split('T')[0];
+// Set tanggal, bulan, dan tahun saat ini sebagai default
+const now = new Date();
+const today = now.toISOString().split('T')[0];
+const currentYear = now.getFullYear();
+
 dateInput.value = today;
 monthFilter.value = today.slice(0, 7); // Format YYYY-MM
+
+// Isi opsi dropdown tahun secara dinamis (dari tahun transaksi terlama s/d 2 tahun ke depan)
+function populateYearOptions() {
+  const years = new Set([currentYear, currentYear - 1, currentYear + 1]);
+  transactions.forEach(tx => {
+    const txYear = parseInt(tx.date.slice(0, 4), 10);
+    if (!isNaN(txYear)) years.add(txYear);
+  });
+
+  const sortedYears = Array.from(years).sort((a, b) => b - a);
+  const previousSelected = yearFilter.value || String(currentYear);
+
+  yearFilter.innerHTML = '';
+  sortedYears.forEach(yr => {
+    const opt = document.createElement('option');
+    opt.value = String(yr);
+    opt.textContent = `Tahun ${yr}`;
+    yearFilter.appendChild(opt);
+  });
+
+  yearFilter.value = previousSelected;
+}
 
 // Format Rupiah
 function formatRupiah(angka) {
@@ -35,15 +62,36 @@ function formatRupiah(angka) {
 // Simpan ke LocalStorage
 function saveToStorage() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+  populateYearOptions();
 }
 
-// Render UI berdasarkan bulan yang dipilih
+// Ganti tampilan input antara Bulanan dan Tahunan
+periodMode.addEventListener('change', () => {
+  if (periodMode.value === 'month') {
+    monthFilter.style.display = 'inline-block';
+    yearFilter.style.display = 'none';
+  } else {
+    monthFilter.style.display = 'none';
+    yearFilter.style.display = 'inline-block';
+  }
+  renderApp();
+});
+
+// Render UI berdasarkan mode (Bulanan atau Tahunan)
 function renderApp() {
-  const selectedMonth = monthFilter.value;
-  
-  // Filter transaksi berdasarkan YYYY-MM
+  const mode = periodMode.value;
+  const filterPrefix = mode === 'month' ? monthFilter.value : yearFilter.value;
+
+  // Perbarui judul kartu saldo
+  if (mode === 'month') {
+    balanceLabel.textContent = `Sisa Saldo (${monthFilter.value})`;
+  } else {
+    balanceLabel.textContent = `Sisa Saldo (Tahun ${yearFilter.value})`;
+  }
+
+  // Filter transaksi sesuai prefix YYYY-MM atau YYYY
   const filtered = transactions
-    .filter(tx => tx.date.startsWith(selectedMonth))
+    .filter(tx => tx.date.startsWith(filterPrefix))
     .sort((a, b) => new Date(b.date) - new Date(a.date));
 
   let income = 0;
@@ -51,7 +99,8 @@ function renderApp() {
   listEl.innerHTML = '';
 
   if (filtered.length === 0) {
-    listEl.innerHTML = '<p style="text-align:center; color:#64748b; font-size:0.85rem;">Belum ada transaksi di bulan ini.</p>';
+    const periodeText = mode === 'month' ? 'bulan' : 'tahun';
+    listEl.innerHTML = `<p style="text-align:center; color:#64748b; font-size:0.85rem;">Belum ada transaksi di ${periodeText} ini.</p>`;
   }
 
   filtered.forEach(tx => {
@@ -97,7 +146,6 @@ form.addEventListener('submit', (e) => {
   saveToStorage();
   renderApp();
 
-  // Reset input nominal & catatan saja agar input berikutnya cepat
   amountInput.value = '';
   noteInput.value = '';
 });
@@ -109,8 +157,9 @@ window.deleteTransaction = function(id) {
   renderApp();
 };
 
-// Ubah Filter Bulan
+// Event Listener Filter
 monthFilter.addEventListener('change', renderApp);
+yearFilter.addEventListener('change', renderApp);
 
 // Fitur Backup (Export JSON)
 document.getElementById('export-btn').addEventListener('click', () => {
@@ -159,13 +208,14 @@ function updateOnlineStatus() {
 window.addEventListener('online', updateOnlineStatus);
 window.addEventListener('offline', updateOnlineStatus);
 
-// Daftarkan Service Worker agar Web bisa dibuka saat Offline
+// Daftarkan Service Worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW gagal:', err));
   });
 }
 
-// Jalankan pertama kali
+// Inisialisasi Awal
+populateYearOptions();
 updateOnlineStatus();
 renderApp();
